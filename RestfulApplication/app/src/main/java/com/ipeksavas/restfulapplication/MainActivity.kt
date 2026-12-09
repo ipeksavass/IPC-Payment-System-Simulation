@@ -1,47 +1,42 @@
 package com.ipeksavas.restfulapplication
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ipeksavas.restfulapplication.presentation.cashier.CashierScreen
+import com.ipeksavas.restfulapplication.presentation.cashier.CashierViewModel
 import com.ipeksavas.restfulapplication.ui.theme.RestfulApplicationTheme
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
+    private val cashierViewModel: CashierViewModel by viewModels()
+    
+    override fun onCreate(savedInstanceState: Bundle?){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            RestfulApplicationTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+        setContent{
+            RestfulApplicationTheme{
+                val uiState by cashierViewModel.uiState.collectAsStateWithLifecycle()
+                
+                LaunchedEffect(uiState.userMessage){
+                    uiState.userMessage?.let{message->
+                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                        cashierViewModel.onMessageShown()
+                    }
                 }
+                
+                CashierScreen(
+                    uiState = uiState,
+                    onAddToCart = cashierViewModel::onAddToCart,
+                    onCashPaymentClick = cashierViewModel::onCashPaymentClick,
+                    onCardPaymentClick = cashierViewModel::onCardPaymentClick
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    RestfulApplicationTheme {
-        Greeting("Android")
     }
 }
