@@ -16,4 +16,5 @@ object IpcProtocol {
     const val KEY_RESPONSE_DATA = "response_data"
     const val KEY_PAYMENT_RESPONSE = "payment_response"
     const val KEY_QUERY_DATE = "query_date"
+    const val KEY_RECEIPT_ID = "receiptId"
 }
