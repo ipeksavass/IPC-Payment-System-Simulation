@@ -5,6 +5,5 @@ data class ReceiptDto(
     val receiptDateTime: String = "",
     val totalAmount: Double = 0.0,
     val paymentType: String = "",
-    val status: String = "",
-    val items: List<ReceiptItemDto> = emptyList()
+    val status: String = ""
 )
