@@ -9,12 +9,25 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ipeksavas.restfulapplication.data.ipc.AdminServiceManager
+import com.ipeksavas.restfulapplication.data.repository.PaymentRepositoryImpl
 import com.ipeksavas.restfulapplication.presentation.cashier.CashierScreen
 import com.ipeksavas.restfulapplication.presentation.cashier.CashierViewModel
 import com.ipeksavas.restfulapplication.ui.theme.RestfulApplicationTheme
 
 class MainActivity : ComponentActivity() {
-    private val cashierViewModel: CashierViewModel by viewModels()
+    
+    private val serviceManager by lazy{
+        AdminServiceManager(applicationContext)
+    }
+    
+    private val paymentRepository by lazy{
+        PaymentRepositoryImpl(serviceManager)
+    }
+    
+    private val cashierViewModel: CashierViewModel by viewModels{
+        CashierViewModel.provideFactory(paymentRepository)
+    }
     
     override fun onCreate(savedInstanceState: Bundle?){
         super.onCreate(savedInstanceState)
