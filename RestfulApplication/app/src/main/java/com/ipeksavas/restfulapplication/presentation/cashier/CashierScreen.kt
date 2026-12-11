@@ -148,12 +148,14 @@ fun CashierScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
+                    val isPaymentEnabled = uiState.cartItems.isNotEmpty() && !uiState.isLoading
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
                             onClick = onCashPaymentClick,
+                            enabled = isPaymentEnabled,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -168,6 +170,7 @@ fun CashierScreen(
                         }
                         Button(
                             onClick = onCardPaymentClick,
+                            enabled = isPaymentEnabled,
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
