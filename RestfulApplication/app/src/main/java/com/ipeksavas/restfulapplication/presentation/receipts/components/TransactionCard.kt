@@ -88,7 +88,7 @@ fun TransactionCard(
                     verticalAlignment = Alignment.CenterVertically
                 ){
                     Text(
-                        text = "${receipt.totalAmount}₺",
+                        text = "₺${receipt.totalAmount}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.primary
@@ -136,7 +136,7 @@ fun TransactionCard(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text= "${item.totalPrice}₺",
+                                text= "₺${item.totalPrice}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.secondary

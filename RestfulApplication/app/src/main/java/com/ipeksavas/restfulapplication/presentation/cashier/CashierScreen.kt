@@ -137,7 +137,7 @@ fun CashierScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "= ${item.totalPrice}₺",
+                                        text = "= ₺${item.totalPrice}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.secondary
