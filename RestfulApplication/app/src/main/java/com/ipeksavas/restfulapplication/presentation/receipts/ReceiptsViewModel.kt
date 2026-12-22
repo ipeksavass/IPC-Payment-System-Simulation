@@ -31,9 +31,9 @@ class ReceiptsViewModel(
     
     fun searchTransactions() {
         val rawQuery = _uiState.value.searchDateQuery
-        val formattedDate = formatQueryDate(rawQuery)
+        val queryDate = formatQueryDate(rawQuery)
         
-        if (formattedDate == null) {
+        if (queryDate == null) {
             _uiState.update {
                 it.copy(userMessage = "Please enter a valid date in dd/MM/yyyy format")
             }
@@ -45,7 +45,7 @@ class ReceiptsViewModel(
         }
         
         viewModelScope.launch {
-            paymentRepository.getTransactionsByDate(formattedDate)
+            paymentRepository.getTransactionsByDate(queryDate)
                 .onSuccess { receipts ->
                     val successfulReceipts = receipts.filter {
                         it.status == ReceiptStatus.SUCCESSFUL
@@ -140,9 +140,9 @@ class ReceiptsViewModel(
             val inputFormat = SimpleDateFormat("dd/MM/yyyy", Locale.US).apply {
                 isLenient = false
             }
-            val outputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            
             val parsedDate = inputFormat.parse(trimmed) ?: return null
-            outputFormat.format(parsedDate)
+            inputFormat.format(parsedDate)
         } catch (e: Exception) {
             null
         }
