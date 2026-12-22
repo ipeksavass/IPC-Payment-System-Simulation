@@ -23,7 +23,7 @@ public interface ReceiptDao {
     void deleteReceiptById(int id);
     
     @Transaction
-    @Query("SELECT * FROM receipt_table WHERE receiptDateTime LIKE (substr(:date, 7, 4) || '-' || substr(:date, 4, 2) || '-' || substr(:date, 1, 2) || '%')")
+    @Query("SELECT * FROM receipt_table WHERE (:date IS NULL OR :date = '') OR receiptDateTime LIKE (substr(:date, 7, 4) || '-' || substr(:date, 4, 2) || '-' || substr(:date, 1, 2) || '%')")
     List<ReceiptWithItems> getTransactionsByDate(String date);
     
     @Query("UPDATE receipt_table SET status = :newStatus WHERE receiptId = :receiptId")
