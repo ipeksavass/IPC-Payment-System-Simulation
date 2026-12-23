@@ -83,7 +83,7 @@ class CashierViewModel(
                         state.copy(
                             cartItems = emptyList(),
                             isLoading = false,
-                            userMessage = "${receipt.paymentType} payment is completed successfully(Receipt #$savedReceiptId): ₺${receipt.totalAmount}"
+                            userMessage = "${receipt.paymentType} payment is completed successfully (Receipt #$savedReceiptId): ₺${receipt.totalAmount}"
                         )
                     }
                 }
