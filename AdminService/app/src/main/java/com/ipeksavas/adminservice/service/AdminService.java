@@ -50,7 +50,7 @@ public class AdminService extends Service {
         refundReceiptUC = new RefundReceiptUseCase(receiptRepository);
         
         messenger = new Messenger(new IncomingHandler(this));
-        Log.i(TAG,"AdminService has started and is waiting for a connection.");
+        Log.i(TAG, "AdminService has started and is waiting for a connection.");
     }
     
     @Nullable
@@ -61,7 +61,8 @@ public class AdminService extends Service {
     
     private static class IncomingHandler extends Handler {
         private final WeakReference<AdminService> serviceRef;
-        IncomingHandler(AdminService service){
+        
+        IncomingHandler(AdminService service) {
             super(Looper.getMainLooper());
             this.serviceRef = new WeakReference<>(service);
         }
@@ -69,16 +70,16 @@ public class AdminService extends Service {
         @Override
         public void handleMessage(@NonNull Message msg) {
             AdminService service = serviceRef.get();
-            if(service == null) return;
+            if (service == null) return;
             
-            switch(msg.what){
+            switch (msg.what) {
                 case IpcProtocol.MSG_SEND_PAYMENT:
                     service.handleNewPayment(msg);
                     break;
                 case IpcProtocol.MSG_GET_TRANSACTIONS:
                     service.handleGetTransactions(msg);
                     break;
-
+                
                 case IpcProtocol.MSG_UPDATE_PAYMENT_STATUS:
                     service.handleUpdatePaymentStatus(msg);
                     break;
@@ -91,13 +92,13 @@ public class AdminService extends Service {
         }
     }
     
-    private void handleNewPayment(Message msg){
+    private void handleNewPayment(Message msg) {
         Bundle bundle = msg.getData();
         String json = bundle.getString(IpcProtocol.KEY_PAYMENT_DATA);
         
         globalReplyTo = msg.replyTo;
         
-        executorService.execute( () -> {
+        executorService.execute(() -> {
             try {
                 IncomingPaymentDTO dto = gson.fromJson(json, IncomingPaymentDTO.class);
                 if (dto != null) {
@@ -105,7 +106,7 @@ public class AdminService extends Service {
                     if (resultId != -1) {
                         if ("CASH".equals(dto.getReceipt().getPaymentType())) {
                             receiptRepository.updateReceiptStatus((int) resultId, "SUCCESSFUL");
-                            sendResponse(globalReplyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, resultId, null);
+                            sendResponse(globalReplyTo, resultId, null);
                             globalReplyTo = null;
                         } else {
                             Intent intent = new Intent(IpcProtocol.ACTION_START_PAYMENT);
@@ -115,9 +116,10 @@ public class AdminService extends Service {
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             startActivity(intent);
                         }
-                    }else{
-                        sendResponse(globalReplyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
-                        globalReplyTo = null;                    }
+                    } else {
+                        sendResponse(globalReplyTo, -1, null);
+                        globalReplyTo = null;
+                    }
                 }
             } catch (Exception e) {
                 Log.e(TAG, "An error occurred while processing the payment:", e);
@@ -125,85 +127,88 @@ public class AdminService extends Service {
         });
     }
     
-    public void handleUpdatePaymentStatus(Message msg){
+    public void handleUpdatePaymentStatus(Message msg) {
         Bundle bundle = msg.getData();
         int receiptId = bundle.getInt(IpcProtocol.KEY_RECEIPT_ID);
         boolean isSuccess = bundle.getBoolean(IpcProtocol.KEY_IS_SUCCESS);
         
-        executorService.execute( () -> {
-            try{
-                if(isSuccess){
+        executorService.execute(() -> {
+            try {
+                if (isSuccess) {
                     receiptRepository.updateReceiptStatus(receiptId, "SUCCESSFUL");
-                    if(globalReplyTo != null){
-                        sendResponse(globalReplyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, receiptId, null);
+                    if (globalReplyTo != null) {
+                        sendResponse(globalReplyTo, receiptId, null);
                         globalReplyTo = null;
                     }
-                }else {
+                } else {
                     receiptRepository.updateReceiptStatus(receiptId, "FAILED");
                     if (globalReplyTo != null) {
-                        sendResponse(globalReplyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
+                        sendResponse(globalReplyTo, -1, null);
                         globalReplyTo = null;
                     }
                 }
-            }catch(Exception e){
+            } catch (Exception e) {
                 Log.e(TAG, "An error occurred while updating the payment status:", e);
             }
         });
     }
-    private void handleGetTransactions(Message msg){
+    
+    private void handleGetTransactions(Message msg) {
         String date = msg.getData().getString(IpcProtocol.KEY_QUERY_DATE);
         Messenger replyTo = msg.replyTo;
         
-        executorService.execute( () -> {
-            try{
+        executorService.execute(() -> {
+            try {
                 List<ReceiptWithItems> results = receiptRepository.getTransactionsByDate(date);
                 String jsonResponse = gson.toJson(results);
-                sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, 0, jsonResponse);
-            }catch(Exception e){
+                sendResponse(replyTo, 0, jsonResponse);
+            } catch (Exception e) {
                 Log.e(TAG, "Query error" + e.getMessage());
             }
         });
     }
     
-    private void handleRefundRequest(Message msg){
+    private void handleRefundRequest(Message msg) {
         Bundle bundle = msg.getData();
         Messenger replyTo = msg.replyTo;
-        if(bundle == null){
-            sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
+        if (bundle == null) {
+            sendResponse(replyTo, -1, null);
             return;
         }
         
         int receiptId = bundle.getInt(IpcProtocol.KEY_RECEIPT_ID, -1);
-        executorService.execute( () -> {
-            try{
+        executorService.execute(() -> {
+            try {
                 boolean isRefunded = refundReceiptUC.execute(receiptId);
                 long responseId = isRefunded ? receiptId : -1;
-                sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, responseId, null);
-            }catch(Exception e){
+                sendResponse(replyTo, responseId, null);
+            } catch (Exception e) {
                 Log.e(TAG, "An error occurred while processing the refund:", e);
-                sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
+                sendResponse(replyTo, -1, null);
             }
         });
     }
-    private void sendResponse(Messenger replyTo, int what, long resultId, String jsonResponse){
-        if(replyTo != null){
-            try{
-                Message response = Message.obtain(null,what);
+    
+    private void sendResponse(Messenger replyTo, long resultId, String jsonResponse) {
+        if (replyTo != null) {
+            try {
+                Message response = Message.obtain(null, IpcProtocol.MSG_PAYMENT_RESPONSE);
                 Bundle data = new Bundle();
-                if(resultId != 0) data.putLong(IpcProtocol.KEY_PAYMENT_RESPONSE,resultId);
-                if(jsonResponse != null) data.putString(IpcProtocol.KEY_RESPONSE_DATA, jsonResponse);
+                if (resultId != 0) data.putLong(IpcProtocol.KEY_PAYMENT_RESPONSE, resultId);
+                if (jsonResponse != null)
+                    data.putString(IpcProtocol.KEY_RESPONSE_DATA, jsonResponse);
                 response.setData(data);
                 replyTo.send(response);
-            }catch(RemoteException e){
-                Log.e(TAG,"The connection was lost while sending the response:",e);
+            } catch (RemoteException e) {
+                Log.e(TAG, "The connection was lost while sending the response:", e);
             }
         }
     }
     
     @Override
-    public void onDestroy(){
+    public void onDestroy() {
         super.onDestroy();
         executorService.shutdown();
-        Log.i(TAG,"AdminService has been destroyed.");
+        Log.i(TAG, "AdminService has been destroyed.");
     }
 }
