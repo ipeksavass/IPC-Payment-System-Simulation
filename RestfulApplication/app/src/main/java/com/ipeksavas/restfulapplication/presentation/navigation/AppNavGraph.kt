@@ -29,7 +29,6 @@ fun AppNavGraph(
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
-    val context = LocalContext.current
     
     NavHost(
         navController = navController,
@@ -38,13 +37,6 @@ fun AppNavGraph(
     ) {
         composable(route = Routes.CASHIER) {
             val uiState by cashierViewModel.uiState.collectAsStateWithLifecycle()
-            
-            LaunchedEffect(uiState.userMessage) {
-                uiState.userMessage?.let { message ->
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                    cashierViewModel.onMessageShown()
-                }
-            }
             
             CashierScreen(
                 uiState = uiState,
@@ -55,7 +47,8 @@ fun AppNavGraph(
                     navController.navigate(Routes.RECEIPTS) {
                         launchSingleTop = true
                     }
-                }
+                },
+                onMessageShown = cashierViewModel::onMessageShown
             )
         }
         
@@ -65,13 +58,6 @@ fun AppNavGraph(
             )
             
             val uiState by receiptsViewModel.uiState.collectAsStateWithLifecycle()
-            
-            LaunchedEffect(uiState.userMessage) {
-                uiState.userMessage?.let { message ->
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                    receiptsViewModel.onMessageShown()
-                }
-            }
             
             ReceiptsScreen(
                 uiState = uiState,
@@ -84,6 +70,7 @@ fun AppNavGraph(
                 onRefundClick = receiptsViewModel::onRefundClick,
                 onConfirmRefund = receiptsViewModel::onConfirmRefund,
                 onDismissRefundDialog = receiptsViewModel::onDismissRefundDialog,
+                onMessageShown = receiptsViewModel::onMessageShown
             )
         }
         
