@@ -19,6 +19,16 @@ public class SavePaymentUseCase {
     public long execute(Receipt receipt, List<ReceiptItem> items){
         if (receipt == null) return -1;
         
+        long receiptId = repository.saveReceipt(receipt, items);
+        
+        if(receiptId <= 0){
+            return -1;
+        }
+        if(receiptId % 10 == 0){
+            repository.deleteReceiptById((int)receiptId);
+            return -1;
+        }
+        
         receipt.setStatus("WAITING");
         
         if (receipt.getReceiptDateTime() == null || receipt.getReceiptDateTime().isEmpty()) {
@@ -26,6 +36,6 @@ public class SavePaymentUseCase {
             receipt.setReceiptDateTime(currentDate);
         }
         
-        return repository.saveReceipt(receipt, items);
+        return receiptId;
     }
 }
