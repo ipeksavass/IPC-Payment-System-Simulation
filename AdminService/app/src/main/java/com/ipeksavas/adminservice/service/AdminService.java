@@ -19,6 +19,7 @@ import com.ipeksavas.adminservice.data.dto.IncomingPaymentDTO;
 import com.ipeksavas.adminservice.data.entity.ReceiptWithItems;
 import com.ipeksavas.adminservice.data.repository.ReceiptRepositoryImpl;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
+import com.ipeksavas.adminservice.domain.usecase.RefundReceiptUseCase;
 import com.ipeksavas.adminservice.domain.usecase.SavePaymentUseCase;
 import com.ipeksavas.adminservice.utils.IpcProtocol;
 
@@ -32,6 +33,7 @@ public class AdminService extends Service {
     
     private ReceiptRepository receiptRepository;
     private SavePaymentUseCase savePaymentUC;
+    private RefundReceiptUseCase refundReceiptUC;
     private final Gson gson = new Gson();
     
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
@@ -45,6 +47,7 @@ public class AdminService extends Service {
         
         receiptRepository = new ReceiptRepositoryImpl(this);
         savePaymentUC = new SavePaymentUseCase(receiptRepository);
+        refundReceiptUC = new RefundReceiptUseCase(receiptRepository);
         
         messenger = new Messenger(new IncomingHandler(this));
         Log.i(TAG,"AdminService has started and is waiting for a connection.");
@@ -79,9 +82,9 @@ public class AdminService extends Service {
                 case IpcProtocol.MSG_UPDATE_PAYMENT_STATUS:
                     service.handleUpdatePaymentStatus(msg);
                     break;
-//              case IpcProtocol.MSG_REFUND_REQUEST:
-//                  service.handleRefundRequest(msg);
-//                  break;
+                case IpcProtocol.MSG_REFUND_REQUEST:
+                    service.handleRefundRequest(msg);
+                    break;
                 default:
                     super.handleMessage(msg);
             }
@@ -158,6 +161,27 @@ public class AdminService extends Service {
                 sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, 0, jsonResponse);
             }catch(Exception e){
                 Log.e(TAG, "Query error" + e.getMessage());
+            }
+        });
+    }
+    
+    private void handleRefundRequest(Message msg){
+        Bundle bundle = msg.getData();
+        Messenger replyTo = msg.replyTo;
+        if(bundle == null){
+            sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
+            return;
+        }
+        
+        int receiptId = bundle.getInt(IpcProtocol.KEY_RECEIPT_ID, -1);
+        executorService.execute( () -> {
+            try{
+                boolean isRefunded = refundReceiptUC.execute(receiptId);
+                long responseId = isRefunded ? receiptId : -1;
+                sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, responseId, null);
+            }catch(Exception e){
+                Log.e(TAG, "An error occurred while processing the refund:", e);
+                sendResponse(replyTo, IpcProtocol.MSG_PAYMENT_RESPONSE, -1, null);
             }
         });
     }
