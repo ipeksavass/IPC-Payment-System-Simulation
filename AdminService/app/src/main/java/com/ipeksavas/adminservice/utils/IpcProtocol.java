@@ -18,8 +18,8 @@ public final class IpcProtocol {
     public static final String KEY_TOTAL_AMOUNT = "totalAmount";
     
     // --- Intent and PaymentApp (C )  ---
-    public static final String PAYMENT_APP_PACKAGE = "com.ipeksavas.paymentApplication";
-    public static final String ACTION_START_PAYMENT = "com.ipeksavas.paymentApplication.START_PAYMENT";
+    public static final String PAYMENT_APP_PACKAGE = "com.ipeksavas.paymentapplication";
+    public static final String ACTION_START_PAYMENT = "com.ipeksavas.paymentapplication.START_PAYMENT";
     
     private IpcProtocol(){}
 }
