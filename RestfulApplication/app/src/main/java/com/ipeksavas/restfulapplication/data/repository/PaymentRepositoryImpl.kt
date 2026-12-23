@@ -67,7 +67,12 @@ class PaymentRepositoryImpl(
         }
         
         return serviceManager.sendRequest(IpcProtocol.MSG_REFUND_REQUEST, payload)
-            .map{ }
+            .mapCatching{ responseBundle ->
+                val resultId = responseBundle.getLong(IpcProtocol.KEY_PAYMENT_RESPONSE, -1L)
+                if(resultId == -1L){
+                    throw IllegalStateException("AdminService failed to refund the receipt.")
+                }
+            }
     }
     
 }
