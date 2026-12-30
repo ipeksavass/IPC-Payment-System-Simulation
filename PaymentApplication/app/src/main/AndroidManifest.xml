@@ -17,9 +17,8 @@
             android:label="@string/app_name"
             android:theme="@style/Theme.PaymentApplication">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="com.ipeksavas.paymentapplication.START_PAYMENT" />
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
     </application>
