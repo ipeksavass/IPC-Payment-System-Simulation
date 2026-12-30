@@ -1,5 +1,6 @@
 package com.ipeksavas.adminservice.domain.usecase;
 
+import com.ipeksavas.adminservice.domain.model.ReceiptStatus;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
 
 public class RefundReceiptUseCase {
@@ -13,7 +14,7 @@ public class RefundReceiptUseCase {
         if(receiptId <= 0){
             return false;
         }
-        repository.deleteReceiptById(receiptId);
+        repository.updateReceiptStatus(receiptId, ReceiptStatus.REFUNDED);
         return true;
     }
 }
