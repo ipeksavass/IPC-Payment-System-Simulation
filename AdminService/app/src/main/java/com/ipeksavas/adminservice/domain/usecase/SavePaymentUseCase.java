@@ -2,6 +2,7 @@ package com.ipeksavas.adminservice.domain.usecase;
 
 import com.ipeksavas.adminservice.data.entity.Receipt;
 import com.ipeksavas.adminservice.data.entity.ReceiptItem;
+import com.ipeksavas.adminservice.domain.model.ReceiptStatus;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
 
 import java.text.SimpleDateFormat;
@@ -19,7 +20,7 @@ public class SavePaymentUseCase {
     public long execute(Receipt receipt, List<ReceiptItem> items){
         if (receipt == null) return -1;
         
-        receipt.setStatus("WAITING");
+        receipt.setStatus(ReceiptStatus.WAITING.name());
         
         if (receipt.getReceiptDateTime() == null || receipt.getReceiptDateTime().isEmpty()) {
             String currentDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());

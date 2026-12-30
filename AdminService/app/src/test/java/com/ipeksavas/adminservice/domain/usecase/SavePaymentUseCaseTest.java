@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.ipeksavas.adminservice.data.entity.Receipt;
 import com.ipeksavas.adminservice.data.entity.ReceiptItem;
 import com.ipeksavas.adminservice.data.entity.ReceiptWithItems;
+import com.ipeksavas.adminservice.domain.model.ReceiptStatus;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
 
 import org.junit.Test;
@@ -39,7 +40,7 @@ public class SavePaymentUseCaseTest {
         }
         
         @Override
-        public void updateReceiptStatus(int receiptId, String newStatus) {
+        public void updateReceiptStatus(int receiptId, ReceiptStatus newStatus) {
         
         }
     }

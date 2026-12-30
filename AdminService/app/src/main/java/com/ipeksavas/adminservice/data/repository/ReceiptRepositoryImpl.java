@@ -7,6 +7,7 @@ import com.ipeksavas.adminservice.data.dao.ReceiptDao;
 import com.ipeksavas.adminservice.data.entity.Receipt;
 import com.ipeksavas.adminservice.data.entity.ReceiptItem;
 import com.ipeksavas.adminservice.data.entity.ReceiptWithItems;
+import com.ipeksavas.adminservice.domain.model.ReceiptStatus;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
 
 import java.util.List;
@@ -43,7 +44,7 @@ public class ReceiptRepositoryImpl implements ReceiptRepository {
     }
     
     @Override
-    public void updateReceiptStatus(int receiptId, String newStatus) {
-        receiptDao.updateReceiptStatus(receiptId, newStatus);
+    public void updateReceiptStatus(int receiptId, ReceiptStatus newStatus) {
+        receiptDao.updateReceiptStatus(receiptId, newStatus.name());
     }
 }
