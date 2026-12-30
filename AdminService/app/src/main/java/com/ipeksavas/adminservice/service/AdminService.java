@@ -18,6 +18,8 @@ import com.google.gson.Gson;
 import com.ipeksavas.adminservice.data.dto.IncomingPaymentDTO;
 import com.ipeksavas.adminservice.data.entity.ReceiptWithItems;
 import com.ipeksavas.adminservice.data.repository.ReceiptRepositoryImpl;
+import com.ipeksavas.adminservice.domain.model.PaymentType;
+import com.ipeksavas.adminservice.domain.model.ReceiptStatus;
 import com.ipeksavas.adminservice.domain.repository.ReceiptRepository;
 import com.ipeksavas.adminservice.domain.usecase.RefundReceiptUseCase;
 import com.ipeksavas.adminservice.domain.usecase.SavePaymentUseCase;
@@ -94,35 +96,51 @@ public class AdminService extends Service {
     
     private void handleNewPayment(Message msg) {
         Bundle bundle = msg.getData();
+        Messenger replyTo = msg.replyTo;
+        if (bundle == null) {
+            sendResponse(replyTo, -1, null);
+            return;
+        }
+        
         String json = bundle.getString(IpcProtocol.KEY_PAYMENT_DATA);
-        
-        globalReplyTo = msg.replyTo;
-        
         executorService.execute(() -> {
+            long resultId = -1;
             try {
                 IncomingPaymentDTO dto = gson.fromJson(json, IncomingPaymentDTO.class);
-                if (dto != null) {
-                    long resultId = savePaymentUC.execute(dto.getReceipt(), dto.getItems());
-                    if (resultId != -1) {
-                        if ("CASH".equals(dto.getReceipt().getPaymentType())) {
-                            receiptRepository.updateReceiptStatus((int) resultId, "SUCCESSFUL");
-                            sendResponse(globalReplyTo, resultId, null);
-                            globalReplyTo = null;
-                        } else {
-                            Intent intent = new Intent(IpcProtocol.ACTION_START_PAYMENT);
-                            intent.setPackage(IpcProtocol.PAYMENT_APP_PACKAGE);
-                            intent.putExtra(IpcProtocol.KEY_TOTAL_AMOUNT, dto.getReceipt().getTotalAmount());
-                            intent.putExtra(IpcProtocol.KEY_RECEIPT_ID, (int) resultId);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            startActivity(intent);
-                        }
-                    } else {
-                        sendResponse(globalReplyTo, -1, null);
-                        globalReplyTo = null;
+                if (dto == null || dto.getReceipt() == null) {
+                    sendResponse(replyTo, -1, null);
+                    return;
+                }
+                resultId = savePaymentUC.execute(dto.getReceipt(), dto.getItems());
+                
+                if (resultId != -1) {
+                    if (PaymentType.CASH.name().equals(dto.getReceipt().getPaymentType())) {
+                        receiptRepository.updateReceiptStatus((int) resultId, ReceiptStatus.SUCCESSFUL);
+                        sendResponse(replyTo, resultId, null);
+                    } else if (PaymentType.CREDIT_CARD.name().equals(dto.getReceipt().getPaymentType())){
+                        globalReplyTo = replyTo;
+                        Intent intent = new Intent(IpcProtocol.ACTION_START_PAYMENT);
+                        intent.setPackage(IpcProtocol.PAYMENT_APP_PACKAGE);
+                        intent.putExtra(IpcProtocol.KEY_TOTAL_AMOUNT, dto.getReceipt().getTotalAmount());
+                        intent.putExtra(IpcProtocol.KEY_RECEIPT_ID, (int) resultId);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                    }else{
+                        receiptRepository.updateReceiptStatus((int)resultId, ReceiptStatus.FAILED);
+                        sendResponse(replyTo, -1, null);
                     }
+                } else {
+                    sendResponse(replyTo, -1, null);
                 }
             } catch (Exception e) {
                 Log.e(TAG, "An error occurred while processing the payment:", e);
+                if (resultId != -1) {
+                    receiptRepository.updateReceiptStatus((int) resultId, ReceiptStatus.FAILED);
+                }
+                if (globalReplyTo == replyTo) {
+                    globalReplyTo = null;
+                }
+                sendResponse(replyTo, -1, null);
             }
         });
     }
@@ -135,13 +153,13 @@ public class AdminService extends Service {
         executorService.execute(() -> {
             try {
                 if (isSuccess) {
-                    receiptRepository.updateReceiptStatus(receiptId, "SUCCESSFUL");
+                    receiptRepository.updateReceiptStatus(receiptId, ReceiptStatus.SUCCESSFUL);
                     if (globalReplyTo != null) {
                         sendResponse(globalReplyTo, receiptId, null);
                         globalReplyTo = null;
                     }
                 } else {
-                    receiptRepository.updateReceiptStatus(receiptId, "FAILED");
+                    receiptRepository.updateReceiptStatus(receiptId, ReceiptStatus.FAILED);
                     if (globalReplyTo != null) {
                         sendResponse(globalReplyTo, -1, null);
                         globalReplyTo = null;
